@@ -91,14 +91,9 @@ html,body{-webkit-text-size-adjust:100%}
   </div>
 </div>
 
-<div id="cfg"><div class="sheet"><h3>Configuración</h3>
-<label class="opt"><input type="radio" name="m" value="A"><span><b>Escribir el nombre al inicio</b><br><small>Tocas el icono del número, escribes el nombre y tocas el check amarillo. Las letras se forzan mientras ellos escriben.</small></span></label>
-<label class="opt"><input type="radio" name="m" value="B"><span><b>Decir el nombre al final</b><br><small>Ellos escriben letras al azar. Al terminar, mantén presionado el icono del mundo y di el nombre: se colocan en la posición del número.</small></span></label>
-<button id="cfgx">Cerrar</button></div></div>
 <script>
 (function(){
   var phase=1, N=null, raw=[], name='', mode='A';
-  try{ mode=localStorage.getItem('modo')||'A'; }catch(_){}
   var app=document.getElementById('app'), txt=document.getElementById('txt'),
       kb=document.querySelector('.kb'), sug=document.getElementById('sug'),
       cfg=document.getElementById('cfg');
@@ -182,43 +177,10 @@ html,body{-webkit-text-size-adjust:100%}
     name=nm; phase=2; render();
   }
 
-  // Mantener presionado el icono del mundo = decir el nombre (suelta para aplicar)
-  var globe=document.getElementById('globe'), SR=window.SpeechRecognition||window.webkitSpeechRecognition, rec=null, heard='', failed=false, tmo=null;
-  function ask(){ var t=prompt('Nombre:'); if(t) applyName(t); }
-  function stopRec(){ if(rec){ try{rec.stop()}catch(_){} } }
-  globe.addEventListener('pointerdown',function(e){
-    e.preventDefault();
-    if(phase!==1||rec) return;
-    heard=''; failed=false;
-    if(!SR){ ask(); return; }
-    try{
-      rec=new SR(); rec.lang='es-ES'; rec.interimResults=true; rec.continuous=false; rec.maxAlternatives=1;
-      rec.onresult=function(ev){ heard=''; for(var i=0;i<ev.results.length;i++) heard+=ev.results[i][0].transcript; };
-      rec.onerror=function(ev){ if(ev.error!=='no-speech'&&ev.error!=='aborted') failed=true; };
-      rec.onend=function(){ var t=heard, f=failed; rec=null; failed=false; clearTimeout(tmo); globe.classList.remove('rec'); if(t) applyName(t); else if(f) ask(); };
-      globe.classList.add('rec'); rec.start();
-      tmo=setTimeout(stopRec,10000);
-    }catch(_){ rec=null; globe.classList.remove('rec'); ask(); }
-  });
-  globe.addEventListener('pointerup',stopRec);
-  globe.addEventListener('touchend',stopRec);
-
   // Flecha atrás: nota vacía y vuelta a empezar
   document.getElementById('back').addEventListener('pointerdown',function(e){
     e.preventDefault(); phase=1; raw=[]; name=''; N=null; document.querySelectorAll('[data-n]').forEach(function(x){x.classList.remove('sel')}); render();
   });
-
-  // Configuración: mantener presionado los tres puntos
-  var tm=null, menu=document.getElementById('menu');
-  menu.addEventListener('pointerdown',function(e){ e.preventDefault(); tm=setTimeout(function(){
-    document.querySelectorAll('input[name=m]').forEach(function(r){ r.checked=(r.value===mode); });
-    cfg.style.display='flex';
-  },700); });
-  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ menu.addEventListener(ev,function(){clearTimeout(tm)}); });
-  document.querySelectorAll('input[name=m]').forEach(function(r){
-    r.addEventListener('change',function(){ mode=r.value; try{localStorage.setItem('modo',mode)}catch(_){} phase=1; raw=[]; name=''; render(); });
-  });
-  document.getElementById('cfgx').addEventListener('pointerdown',function(e){ e.preventDefault(); cfg.style.display='none'; });
 
   render();
 })();
